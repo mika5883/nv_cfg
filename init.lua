@@ -66,3 +66,45 @@ vim.opt.expandtab = true   -- Use spaces instead of tabs
 vim.opt.smartindent = true -- Automatically insert indents
 vim.opt.autoindent = true  -- Copy indent from current line
 
+local function kitty_padding(value)
+  if vim.env.KITTY_LISTEN_ON == nil then
+    return
+  end
+
+  vim.fn.jobstart({
+    "kitty",
+    "@",
+    "--to",
+    vim.env.KITTY_LISTEN_ON,
+    "set-spacing",
+    "padding=" .. value,
+  }, { detach = true })
+end
+
+-- Enter Neovim → remove padding
+vim.api.nvim_create_autocmd("VimEnter", {
+  callback = function()
+    kitty_padding(0)
+  end,
+})
+
+-- Normal exit → restore padding
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  callback = function()
+    kitty_padding("default")
+  end,
+})
+
+-- Ctrl+Z → restore padding (back to shell)
+vim.api.nvim_create_autocmd("VimSuspend", {
+  callback = function()
+    kitty_padding("default")
+  end,
+})
+
+-- fg → remove padding again
+vim.api.nvim_create_autocmd("VimResume", {
+  callback = function()
+    kitty_padding(0)
+  end,
+})
